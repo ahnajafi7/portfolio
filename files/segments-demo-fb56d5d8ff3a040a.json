@@ -1,0 +1,1 @@
+"-- Synthetic data. Import Customers.csv as customers.\nSELECT\n  CASE\n    WHEN days_since_order > 60 THEN 'Lapsed'\n    WHEN orders >= 8 THEN 'Frequent'\n    ELSE 'Occasional'\n  END AS customer_group,\n  COUNT(*) AS customers\nFROM customers\nGROUP BY 1\nORDER BY 2 DESC;\n"
