@@ -1,0 +1,32 @@
+DEFINE
+    MEASURE 'Delivery'[Total orders] = COUNTROWS('Delivery')
+    MEASURE 'Delivery'[Cancelled orders] = IF([Total orders] > 0, COALESCE(CALCULATE(COUNTROWS('Delivery'), 'Delivery'[Order status] = "CANCELED"), 0))
+    MEASURE 'Delivery'[Completed orders] = CALCULATE(COUNTROWS('Delivery'), 'Delivery'[Order status] = "FINISHED")
+    MEASURE 'Delivery'[Cancellation cost] = CALCULATE(SUM('Delivery'[Cost amount]), 'Delivery'[Order status] = "CANCELED")
+    MEASURE 'Delivery'[Valid cycles] = COUNT('Delivery'[Cycle seconds])
+    MEASURE 'Delivery'[Cycles above 60] = IF([Valid cycles] > 0, COALESCE(CALCULATE(COUNTROWS('Delivery'), 'Delivery'[Cycle seconds] > 3600), 0))
+    MEASURE 'Delivery'[Financial orders] = CALCULATE(COUNTROWS('Delivery'), 'Delivery'[Has financial pair] = TRUE())
+    MEASURE 'Delivery'[Delivery fees] = CALCULATE(SUM('Delivery'[Fee amount]), 'Delivery'[Has financial pair] = TRUE())
+    MEASURE 'Delivery'[Direct cost] = CALCULATE(SUM('Delivery'[Cost amount]), 'Delivery'[Has financial pair] = TRUE())
+    MEASURE 'Delivery'[Cancellation rate] = DIVIDE([Cancelled orders], [Total orders])
+    MEASURE 'Delivery'[Over 60 min] = DIVIDE([Cycles above 60], [Valid cycles])
+    MEASURE 'Delivery'[Net contribution] = [Delivery fees] - [Direct cost]
+    MEASURE 'Delivery'[Cost coverage] = DIVIDE([Delivery fees], [Direct cost])
+    MEASURE 'Delivery'[Contribution margin] = DIVIDE([Net contribution], [Delivery fees])
+    MEASURE 'Delivery'[Per order] = DIVIDE([Net contribution], [Financial orders])
+    MEASURE 'Delivery'[Average fee] = DIVIDE([Delivery fees], [Financial orders])
+    MEASURE 'Delivery'[Average cost] = DIVIDE([Direct cost], [Financial orders])
+    MEASURE 'Delivery'[Shortfall] = IF([Net contribution] < 0, [Net contribution])
+    MEASURE 'Delivery'[Surplus] = IF([Net contribution] >= 0 && NOT ISBLANK([Net contribution]), [Net contribution])
+EVALUATE
+ROW(
+    "Orders", [Total orders],
+    "Cancelled", [Cancelled orders],
+    "Valid cycles", [Valid cycles],
+    "Over target", [Cycles above 60],
+    "Financial orders", [Financial orders],
+    "Delivery fees", [Delivery fees],
+    "Direct cost", [Direct cost],
+    "Net contribution", [Net contribution],
+    "Coverage", [Cost coverage]
+)
